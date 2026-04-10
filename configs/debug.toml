@@ -1,0 +1,18 @@
+[compute]
+backend = "cpu"
+batch_size_cpu = 1
+
+[tracking]
+backbone = "deit_tiny"
+template_size = 128
+search_size = 256
+
+[blur]
+kernel_sizes = [3]
+
+[deem]
+nenf = 1
+tau = 0.5
+
+[yolo26]
+enabled = false

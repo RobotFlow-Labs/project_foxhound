@@ -1,0 +1,69 @@
+[project]
+name = "anima_foxhound"
+codename = "FOXHOUND"
+wave = 10
+theme = "WARDOG"
+
+[paper]
+title = "Learning Motion Blur Robust ViTs for UAV Tracking (BDTrack)"
+arxiv_id = "2407.05383"
+github = "https://github.com/wuyou3474/BDTrack"
+
+[compute]
+backend = "auto"  # mlx | cuda | auto
+batch_size_mlx = 4
+batch_size_cuda = 16
+batch_size_cpu = 1
+
+[tracking]
+backbone = "deit_tiny"
+alternate_backbones = ["vit_tiny", "t2t_vit_t_14"]
+template_size = 128
+search_size = 256
+patch_size = 16
+prediction_head = "conv_bn_relu_fcn"
+proposal_source = "yolo26"
+
+[blur]
+enabled = true
+simulate_on_template_only = true
+kernel_sizes = [3, 5, 7]
+loss_weight = 0.0001
+
+[deem]
+enabled = true
+epsilon = 0.05
+exit_threshold = 0.95
+nenf = 3  # bootstrap default; paper text does not expose the exact value
+lambda_weight = 1.0  # bootstrap default pending recovery from reference configs
+tau = 0.8  # bootstrap default pending reproduction ablations
+
+[yolo26]
+# MANDATORY: All YOLO-based detection uses YOLO26 (Ultralytics Jan 2026)
+enabled = true
+role = "proposal_and_reacquisition"
+model = "yolo26m.pt"
+finetuned = "yolo26m-uav.pt"
+imgsz = 640
+
+[training]
+recipe_source = "Aba-ViTrack"
+optimizer = "paper_inherits_from_abavitrack"
+epochs = 0
+lr = 0.0
+
+[losses]
+classification = "weighted_focal"
+box = "l1_giou"
+eta_iou = 2.0
+eta_l1 = 5.0
+rho = 0.0001
+gamma = 1000.0
+
+[benchmarks]
+paper = ["UAV123", "UAV123@10fps", "VisDrone2018", "UAVDT"]
+adaptation = ["MegaUAV-1.8M", "DroneVehicle", "SeaDronesSee"]
+
+[paths]
+dataset_volume = "/Volumes/AIFlowDev/RobotFlowLabs/datasets/"
+papers = "/Volumes/AIFlowDev/RobotFlowLabs/papers/"

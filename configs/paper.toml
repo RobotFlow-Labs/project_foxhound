@@ -1,0 +1,29 @@
+[compute]
+backend = "auto"
+
+[tracking]
+backbone = "deit_tiny"
+template_size = 128
+search_size = 256
+patch_size = 16
+prediction_head = "conv_bn_relu_fcn"
+
+[blur]
+enabled = true
+simulate_on_template_only = true
+kernel_sizes = [3, 5, 7]
+loss_weight = 0.0001
+
+[deem]
+enabled = true
+epsilon = 0.05
+exit_threshold = 0.95
+nenf = 3
+lambda_weight = 1.0
+tau = 0.8
+
+[losses]
+eta_iou = 2.0
+eta_l1 = 5.0
+rho = 0.0001
+gamma = 1000.0
