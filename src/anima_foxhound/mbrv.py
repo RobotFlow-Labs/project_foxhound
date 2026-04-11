@@ -59,11 +59,11 @@ class MotionBlurAugmentor(nn.Module):
         angle_t = torch.tensor(angle_rad, device=device)
         cos_a, sin_a = torch.cos(angle_t), torch.sin(angle_t)
         # Build rotation via grid_sample for differentiability
-        theta = torch.tensor(
-            [[cos_a, -sin_a, 0.0], [sin_a, cos_a, 0.0]],
-            device=device,
-            dtype=torch.float32,
-        ).unsqueeze(0)
+        theta = torch.zeros(1, 2, 3, device=device, dtype=torch.float32)
+        theta[0, 0, 0] = cos_a
+        theta[0, 0, 1] = -sin_a
+        theta[0, 1, 0] = sin_a
+        theta[0, 1, 1] = cos_a
         grid = F.affine_grid(theta, (1, 1, size, size), align_corners=False)
         rotated = F.grid_sample(
             kernel.unsqueeze(0).unsqueeze(0), grid, align_corners=False, mode="bilinear"

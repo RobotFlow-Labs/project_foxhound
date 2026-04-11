@@ -7,6 +7,7 @@ Each sample is a (template, search, target_box) triplet.
 from __future__ import annotations
 
 import json
+import logging
 import os
 import random
 from pathlib import Path
@@ -18,6 +19,8 @@ import torch
 from torch.utils.data import Dataset
 
 from .config import FoxhoundSettings
+
+logger = logging.getLogger(__name__)
 
 
 def _crop_patch(image: np.ndarray, box: dict[str, float], output_size: int) -> np.ndarray:
@@ -93,19 +96,23 @@ class TrackingPairDataset(Dataset):
         search_img = cv2.imread(sample["search_path"])
 
         if template_img is None or search_img is None:
-            # Fallback: return synthetic data
+            logger.warning(f"Failed to load images at index {idx}, using synthetic fallback")
             return self._synthetic_sample()
 
         template = _crop_patch(template_img, sample["template_box"], self.template_size)
         search = _crop_patch(search_img, sample["search_box"], self.search_size)
 
+        sh, sw = search_img.shape[:2]
+        search_box = dict(sample["search_box"])  # copy before mutation
+
         if self.augment:
             if random.random() > 0.5:
                 template = np.fliplr(template).copy()
                 search = np.fliplr(search).copy()
+                # Flip box x-coordinate to match flipped image
+                search_box["x"] = sw - search_box["x"] - search_box["w"]
 
-        sh, sw = search_img.shape[:2]
-        box = _normalise_box(sample["search_box"], sw, sh)
+        box = _normalise_box(search_box, sw, sh)
 
         # HWC -> CHW, uint8 -> float32
         template_t = torch.from_numpy(template).permute(2, 0, 1).float() / 255.0

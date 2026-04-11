@@ -134,7 +134,7 @@ def export_all(
     # Load model
     model = BDTrack(template_size=template_size, search_size=search_size)
     if checkpoint_path:
-        ckpt = torch.load(checkpoint_path, map_location="cpu", weights_only=False)
+        ckpt = torch.load(checkpoint_path, map_location="cpu", weights_only=True)
         model.load_state_dict(ckpt["model_state_dict"])
         logger.info(f"Loaded checkpoint: {checkpoint_path}")
     elif not dry_run:

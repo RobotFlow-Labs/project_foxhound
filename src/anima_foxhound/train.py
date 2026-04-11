@@ -23,7 +23,7 @@ from pathlib import Path
 import numpy as np
 import torch
 import torch.nn as nn
-from torch.cuda.amp import GradScaler, autocast
+from torch.amp import GradScaler, autocast
 from torch.optim.lr_scheduler import CosineAnnealingLR, LinearLR, SequentialLR
 from torch.utils.data import DataLoader, Subset
 
@@ -168,23 +168,37 @@ def train_one_epoch(
 def _maps_to_boxes(
     cls_map: torch.Tensor, offset_map: torch.Tensor, size_map: torch.Tensor
 ) -> torch.Tensor:
-    """Convert prediction maps to [x1, y1, x2, y2] boxes."""
-    B, _, H, W = cls_map.shape
-    # Find peak location
-    flat_cls = cls_map.view(B, -1)
-    peak_idx = flat_cls.argmax(dim=1)
-    peak_y = (peak_idx // W).float() / H
-    peak_x = (peak_idx % W).float() / W
+    """Convert prediction maps to [x1, y1, x2, y2] boxes.
 
-    # Get offset and size at peak
-    offset = offset_map.view(B, 2, -1)
+    Uses soft-argmax (spatial expectation) to preserve gradient flow
+    through offset and size regression branches.
+    """
+    B, _, H, W = cls_map.shape
+    device = cls_map.device
+
+    # Soft-argmax: spatial expectation over classification logits
+    flat_cls = cls_map.view(B, -1)
+    weights = torch.softmax(flat_cls, dim=1)  # (B, H*W)
+
+    # Build coordinate grids
+    y_coords = torch.arange(H, device=device, dtype=torch.float32) / H
+    x_coords = torch.arange(W, device=device, dtype=torch.float32) / W
+    grid_y, grid_x = torch.meshgrid(y_coords, x_coords, indexing="ij")
+    flat_x = grid_x.reshape(-1).unsqueeze(0)  # (1, H*W)
+    flat_y = grid_y.reshape(-1).unsqueeze(0)
+
+    # Weighted spatial expectation (differentiable)
+    peak_x = (weights * flat_x).sum(dim=1)  # (B,)
+    peak_y = (weights * flat_y).sum(dim=1)
+
+    # Weighted offset and size extraction
+    offset = offset_map.view(B, 2, -1)  # (B, 2, H*W)
     size = size_map.view(B, 2, -1)
 
-    batch_idx = torch.arange(B, device=cls_map.device)
-    ox = offset[batch_idx, 0, peak_idx] / W
-    oy = offset[batch_idx, 1, peak_idx] / H
-    sw = size[batch_idx, 0, peak_idx]
-    sh = size[batch_idx, 1, peak_idx]
+    ox = (weights * offset[:, 0, :]).sum(dim=1) / W
+    oy = (weights * offset[:, 1, :]).sum(dim=1) / H
+    sw = (weights * size[:, 0, :]).sum(dim=1)
+    sh = (weights * size[:, 1, :]).sum(dim=1)
 
     cx = peak_x + ox
     cy = peak_y + oy
@@ -297,7 +311,7 @@ def train(
     # --- Resume ---
     start_epoch = 0
     if resume:
-        ckpt = torch.load(resume, map_location=device, weights_only=False)
+        ckpt = torch.load(resume, map_location=device, weights_only=True)
         model.load_state_dict(ckpt["model_state_dict"])
         optimizer.load_state_dict(ckpt["optimizer_state_dict"])
         start_epoch = ckpt.get("epoch", 0) + 1

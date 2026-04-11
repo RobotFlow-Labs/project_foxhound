@@ -114,7 +114,8 @@ class BDTrackBackbone(nn.Module):
         layer_search_tokens: list[torch.Tensor] = []
         for block in self.blocks:
             tokens = block(tokens)
-            layer_search_tokens.append(tokens[:, self.n_template :, :])
+            # Normalize per-layer tokens for consistent DEEM confidence scoring
+            layer_search_tokens.append(self.norm(tokens)[:, self.n_template :, :])
 
         tokens = self.norm(tokens)
         return tokens, layer_search_tokens

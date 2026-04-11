@@ -83,7 +83,7 @@ class DEEM(nn.Module):
         device = layer_search_tokens[0].device
         cumulative = torch.zeros(B, device=device)
         exit_layer = self.depth
-        selected_tokens = layer_search_tokens[-1]
+        selected_tokens = layer_search_tokens[-1].clone()
 
         confidences: list[torch.Tensor] = []
         exited = torch.zeros(B, dtype=torch.bool, device=device)
@@ -96,17 +96,20 @@ class DEEM(nn.Module):
                 continue
 
             cumulative = cumulative + conf
-            # During inference, check per-sample exit
+            # During inference, per-sample exit with correct token selection
             if not self.training:
                 newly_exited = (~exited) & (cumulative >= self.threshold)
                 if newly_exited.any():
-                    # For simplicity, use first trigger as exit layer
+                    selected_tokens[newly_exited] = tokens[newly_exited]
                     if not exited.any():
-                        exit_layer = i + 1  # 1-indexed
-                        selected_tokens = tokens
+                        exit_layer = i + 1  # report first exit layer
                     exited = exited | newly_exited
                     if exited.all():
                         break
+
+        # Fill non-exited samples with last layer tokens
+        if not self.training and not exited.all():
+            selected_tokens[~exited] = layer_search_tokens[-1][~exited]
 
         # During training, always use last layer but compute sparsity loss
         if self.training:

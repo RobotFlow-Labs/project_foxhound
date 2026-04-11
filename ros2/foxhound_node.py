@@ -68,7 +68,7 @@ class FoxhoundTrackingNode(Node if ROS2_AVAILABLE else object):
         )
 
         if checkpoint and Path(checkpoint).exists():
-            ckpt = torch.load(checkpoint, map_location=self.device, weights_only=False)
+            ckpt = torch.load(checkpoint, map_location=self.device, weights_only=True)
             self.model.load_state_dict(ckpt["model_state_dict"])
             self.get_logger().info(f"Loaded checkpoint: {checkpoint}")
 

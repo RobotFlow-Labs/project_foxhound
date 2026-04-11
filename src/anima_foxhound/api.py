@@ -65,7 +65,7 @@ async def lifespan(app: FastAPI):
     )
 
     if checkpoint and os.path.exists(checkpoint):
-        ckpt = torch.load(checkpoint, map_location=device, weights_only=False)
+        ckpt = torch.load(checkpoint, map_location=device, weights_only=True)
         model.load_state_dict(ckpt["model_state_dict"])
         logger.info(f"Loaded checkpoint: {checkpoint}")
 
