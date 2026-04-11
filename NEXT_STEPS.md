@@ -10,7 +10,6 @@ This project covers exactly ONE paper: Learning Motion Blur Robust ViTs for UAV 
 - Stage only `project_foxhound/` files
 - Do NOT start dataset downloads until download gate is opened
 - VERIFY THE PAPER BEFORE BUILDING ANYTHING
-- 
 
 ## 2. The Paper
 - **Title**: Learning Motion Blur Robust ViTs for UAV Tracking (BDTrack)
@@ -60,9 +59,18 @@ Many datasets are shared across projects. Check before downloading.
 - [x] Refresh download_data.sh into audit-first script
 - [x] Design module architecture (update PRD.md)
 - [x] Implement Phase 1: scaffold + synthetic tests
-- [ ] Implement Phase 2: reproduce on reference dataset
-- [ ] Implement Phase 3: adapt to our hardware
-- [ ] Implement Phase 4: integration (ROS2 + Simulator + Docker)
+- [x] Implement PRD-02: Core BDTrack model (backbone, MBRV, DEEM, head, losses)
+- [x] Implement PRD-03: Inference + CLI + training pipeline
+- [x] Implement PRD-04: Evaluation harness + export pipeline
+- [x] Implement PRD-05: FastAPI API + Docker dual-setup
+- [x] Implement PRD-06: ROS2 integration node
+- [x] Implement PRD-07: Production docs + anima_module.yaml
+- [ ] Download pretrained DeiT-Tiny weights
+- [ ] Download UAV benchmark datasets
+- [ ] Train on GPU (blocked: GPUs busy with NIGHTHAWK mega dataset)
+- [ ] Evaluate against paper benchmarks
+- [ ] Export all formats (pth, safetensors, ONNX, TRT FP16, TRT FP32)
+- [ ] Push to HuggingFace
 
 ## 6a. Verification Findings
 - Paper PDF is present locally and matches arXiv `2407.05383`.
@@ -83,3 +91,14 @@ Many datasets are shared across projects. Check before downloading.
 |------|-------|---------------|------|
 | 2026-04-10 | ANIMA Research Agent | Project scaffolded, mandatory docs created | Read paper, verify, clone repo |
 | 2026-04-10 | Codex | Paper read, repo audited, red flags recorded, PRD suite and bootstrap code generated | Recover missing recipe details from Aba-ViTrack configs, then start reproduction scaffolding |
+| 2026-04-11 | Claude Opus 4.6 | Full build: core model (backbone/MBRV/DEEM/head/losses), training pipeline, eval harness, export, API, Docker dual-setup, ROS2 node, production docs. 33 tests pass. GPUs blocked by NIGHTHAWK. | Download DeiT weights, get UAV datasets, train when GPUs free |
+
+## 8. MVP Readiness
+> Last updated: 2026-04-11
+> MVP Readiness: 65% (code complete, needs training + eval)
+
+## Blocking
+- GPUs 2-7 occupied by NIGHTHAWK mega dataset generation
+- GPUs 0-1 available but training deferred per user instruction
+- Pretrained DeiT-Tiny weights not yet downloaded
+- UAV benchmark datasets not yet on server
