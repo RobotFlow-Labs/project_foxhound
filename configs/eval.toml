@@ -1,0 +1,23 @@
+# Evaluation Configuration
+
+[compute]
+backend = "cuda"
+batch_size_cuda = 1  # Single-frame tracking
+
+[tracking]
+backbone = "deit_tiny"
+template_size = 128
+search_size = 256
+patch_size = 16
+
+[eval]
+benchmarks = ["UAV123", "UAV123@10fps", "VisDrone2018", "UAVDT"]
+precision_threshold = 20.0
+success_thresholds = 21
+report_dir = "/mnt/artifacts-datai/reports/project_foxhound"
+
+[eval.ablations]
+with_mbrv = true
+without_mbrv = true
+with_deem = true
+without_deem = true
