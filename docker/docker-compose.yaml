@@ -1,0 +1,29 @@
+services:
+  foxhound-cuda:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.cuda
+    volumes:
+      - /mnt/forge-data/datasets:/data:ro
+      - /mnt/artifacts-datai:/artifacts
+    environment:
+      - ANIMA_BACKEND=cuda
+      - CUDA_VISIBLE_DEVICES=0
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+
+  foxhound-mlx:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.mlx
+    volumes:
+      - /mnt/forge-data/datasets:/data:ro
+    environment:
+      - ANIMA_BACKEND=mlx
+    profiles:
+      - mlx

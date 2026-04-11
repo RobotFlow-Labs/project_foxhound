@@ -1,0 +1,27 @@
+FROM nvidia/cuda:12.8.0-runtime-ubuntu22.04
+
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    python3.11 python3.11-venv python3-pip libgl1 libglib2.0-0 \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+COPY --from=ghcr.io/astral-sh/uv:latest /uv /usr/local/bin/uv
+
+COPY pyproject.toml .
+RUN uv venv .venv --python python3.11 \
+    && . .venv/bin/activate \
+    && uv pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu128 \
+    && uv pip install -e . \
+    && uv pip install fastapi uvicorn python-multipart
+
+COPY . .
+
+ENV ANIMA_BACKEND=cuda
+ENV PATH="/app/.venv/bin:$PATH"
+
+EXPOSE 8000
+HEALTHCHECK --interval=30s --timeout=5s CMD curl -f http://localhost:8000/health || exit 1
+
+CMD ["python", "-m", "anima_foxhound.serve"]

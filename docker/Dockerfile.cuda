@@ -1,0 +1,26 @@
+FROM nvidia/cuda:12.8.0-runtime-ubuntu22.04
+
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    python3.11 python3.11-venv python3-pip libgl1 libglib2.0-0 \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+# Install uv
+COPY --from=ghcr.io/astral-sh/uv:latest /uv /usr/local/bin/uv
+
+# Install dependencies
+COPY pyproject.toml .
+RUN uv venv .venv --python python3.11 \
+    && . .venv/bin/activate \
+    && uv pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu128 \
+    && uv pip install -e .
+
+COPY . .
+
+ENV ANIMA_BACKEND=cuda
+ENV PATH="/app/.venv/bin:$PATH"
+
+# Training entry point
+CMD ["python", "-m", "anima_foxhound.train", "--config", "configs/paper.toml"]
