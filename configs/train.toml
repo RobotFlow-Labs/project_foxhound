@@ -1,0 +1,56 @@
+# BDTrack Training Configuration
+# Inherits Aba-ViTrack defaults where the paper defers
+
+[compute]
+backend = "cuda"
+batch_size_cuda = 16  # Auto-tuned by /gpu-batch-finder before launch
+
+[tracking]
+backbone = "deit_tiny"
+template_size = 128
+search_size = 256
+patch_size = 16
+
+[training]
+recipe_source = "Aba-ViTrack"
+optimizer = "adamw"
+epochs = 300
+lr = 4e-5
+weight_decay = 0.05
+warmup_fraction = 0.05
+min_lr = 1e-6
+grad_clip = 1.0
+seed = 42
+
+# Early stopping
+patience = 10
+min_delta = 1e-4
+
+# Checkpoint
+keep_best_n = 2
+
+[training.amp]
+enabled = true
+dtype = "bfloat16"
+
+[blur]
+enabled = true
+kernel_sizes = [3, 5, 7]
+loss_weight = 0.0001
+
+[deem]
+enabled = true
+epsilon = 0.05
+nenf = 3
+tau = 0.8
+
+[losses]
+eta_iou = 2.0
+eta_l1 = 5.0
+rho = 0.0001
+gamma = 1000.0
+
+[paths]
+checkpoint_dir = "/mnt/artifacts-datai/checkpoints/project_foxhound"
+log_dir = "/mnt/artifacts-datai/logs/project_foxhound"
+tensorboard_dir = "/mnt/artifacts-datai/tensorboard/project_foxhound"
